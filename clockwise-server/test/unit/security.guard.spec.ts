@@ -10,6 +10,7 @@ describe('SecurityGuard', () => {
   const mockSecurityService = {
     isLocal: vi.fn(),
     isPinEnabled: vi.fn(),
+    isIpLocked: vi.fn().mockReturnValue(false),
     verifyPin: vi.fn(),
   };
 

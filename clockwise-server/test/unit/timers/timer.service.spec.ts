@@ -141,7 +141,7 @@ describe('TimerService', () => {
         status: 'overtime',
         elapsedSeconds: 3,
         remainingSeconds: 1,
-        message: 'Count-up Timer: 00:01 overtime',
+        message: 'Count-up Timer: 1s overtime',
       });
     });
 

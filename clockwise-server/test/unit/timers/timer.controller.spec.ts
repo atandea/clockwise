@@ -3,6 +3,7 @@ import { TimerController } from 'src/timers/timer.controller';
 import { TimerService } from 'src/timers/timer.service';
 import { SecurityService } from 'src/security.service';
 import { SecurityGuard } from 'src/security.guard';
+import { AppThrottlerGuard } from 'src/throttler.guard';
 
 describe('TimerController', () => {
   let controller: TimerController;
@@ -33,6 +34,8 @@ describe('TimerController', () => {
         { provide: SecurityService, useValue: mockSecurityService },
       ],
     })
+      .overrideGuard(AppThrottlerGuard)
+      .useValue({ canActivate: () => true })
       .overrideGuard(SecurityGuard)
       .useValue({ canActivate: () => true })
       .compile();

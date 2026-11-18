@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { SecurityController } from 'src/security.controller';
 import { SecurityService } from 'src/security.service';
 import { ForbiddenException } from '@nestjs/common';
+import { AppThrottlerGuard } from 'src/throttler.guard';
 
 describe('SecurityController', () => {
   let controller: SecurityController;
@@ -11,6 +12,7 @@ describe('SecurityController', () => {
     isLocal: vi.fn(),
     isPinEnabled: vi.fn(),
     verifyPin: vi.fn(),
+    getLockoutRemainingMs: vi.fn().mockReturnValue(0),
     getPinLockAtStartup: vi.fn().mockReturnValue(true),
     setPinEnabled: vi.fn(),
     getPin: vi.fn().mockReturnValue('1234'),
@@ -20,7 +22,10 @@ describe('SecurityController', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [SecurityController],
       providers: [{ provide: SecurityService, useValue: mockSecurityService }],
-    }).compile();
+    })
+      .overrideGuard(AppThrottlerGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
 
     controller = module.get<SecurityController>(SecurityController);
     service = module.get<SecurityService>(SecurityService);
