@@ -234,10 +234,13 @@ async function main() {
 
   // Commit changes
   const commitMessage = `chore: dependencies update\n${changeSummary}`;
-  console.log("Creating commit...");
   try {
-    const { stdout } = await execAsync(`git commit -m "${commitMessage.replace(/"/g, '\\"')}"`);
-    console.log("Commit successful!");
+    const { stdout: previousCommitSubject } = await execAsync("git log -1 --format=%s", { cwd: rootDir });
+    const amendPreviousCommit = previousCommitSubject.trim() === "chore: dependencies update";
+    const commitCommand = amendPreviousCommit ? "git commit --amend" : "git commit";
+    console.log(amendPreviousCommit ? "Amending previous dependency update commit..." : "Creating commit...");
+    const { stdout } = await execAsync(`${commitCommand} -m "${commitMessage.replace(/"/g, '\\"')}"`, { cwd: rootDir });
+    console.log(amendPreviousCommit ? "Commit amended successfully!" : "Commit successful!");
     console.log(stdout);
   } catch (e) {
     console.error("Failed to commit:", e.message);
