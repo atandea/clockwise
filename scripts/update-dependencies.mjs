@@ -130,6 +130,39 @@ function compareVersionMaps(oldMap, newMap, type) {
   return { updates, added, removed };
 }
 
+function getMajorMinor(version) {
+  if (!version) return null;
+  const match = version.match(/^(\d+)\.(\d+)/);
+  return match ? `${match[1]}.${match[2]}` : null;
+}
+
+async function verifyTauriVersionsMatch() {
+  const uiLockPath = path.join(rootDir, "clockwise-ui", "package-lock.json");
+  const cargoLockPath = path.join(rootDir, "clockwise-ui", "src-tauri", "Cargo.lock");
+  const [npmVersions, cargoVersions] = await Promise.all([
+    getLockfileVersions(uiLockPath, "npm"),
+    getLockfileVersions(cargoLockPath, "cargo"),
+  ]);
+
+  const apiVersion = npmVersions["@tauri-apps/api"];
+  const tauriVersions = cargoVersions["tauri"] || [];
+  const tauriVersion = tauriVersions[tauriVersions.length - 1];
+
+  const apiMinor = getMajorMinor(apiVersion);
+  const tauriMinor = getMajorMinor(tauriVersion);
+
+  if (apiMinor && tauriMinor && apiMinor !== tauriMinor) {
+    console.error(
+      `\nERROR: Tauri version mismatch detected:\n` +
+        `  - @tauri-apps/api (package-lock.json): v${apiVersion}\n` +
+        `  - tauri (Cargo.lock): v${tauriVersion}\n` +
+        `Make sure both are on the same major.minor release (check blocking Cargo.toml constraints such as gtk).\n` +
+        `Aborting commit.`,
+    );
+    process.exit(1);
+  }
+}
+
 async function main() {
   console.log("Checking git repository status...");
   try {
@@ -214,9 +247,12 @@ async function main() {
   }
 
   if (!hasChanges) {
+    await verifyTauriVersionsMatch();
     console.log("\nNo dependency updates found.");
     process.exit(0);
   }
+
+  await verifyTauriVersionsMatch();
 
   console.log("\n--- Update Summary ---");
   console.log(changeSummary);
