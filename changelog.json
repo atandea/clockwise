@@ -1,56 +1,48 @@
 {
-  "version": "1.1.8",
-  "date": "2026-11-09",
-  "from": "app-v1.1.7",
+  "version": "1.2.0",
+  "date": "2026-12-24",
+  "from": "app-v1.1.8",
   "to": "HEAD",
   "entries": [
     {
       "type": "chore",
       "scope": null,
       "message": "dependencies update",
-      "hash": "b140b3b, 7116d6e, 33afa3c, fc3b229, 318c6e9, 94d868c",
+      "hash": "8ee6ad2, 925a6f1, e5c15f4",
       "author": "Alin Tandea",
-      "date": "2026-11-09T21:14:25+02:00"
+      "date": "2026-12-24T15:16:37+02:00"
+    },
+    {
+      "type": "chore",
+      "scope": null,
+      "message": "cleanup dependencies, fix deprecation warnings",
+      "hash": "e899575",
+      "author": "Alin Tandea",
+      "date": "2026-12-24T14:58:59+02:00"
     },
     {
       "type": "feat",
       "scope": null,
-      "message": "countup and countdown mode for timer",
-      "hash": "90e6dde",
+      "message": "view timers run during a session",
+      "hash": "722cf6f",
       "author": "Alin Tandea",
-      "date": "2026-11-09T21:13:28+02:00"
+      "date": "2026-12-24T14:44:40+02:00"
     },
     {
-      "type": "refactor",
+      "type": "chore",
       "scope": null,
-      "message": "improve timer settings refresh, update color setting labels",
-      "hash": "eeeae53",
+      "message": "cleanup dependencies, fix tests",
+      "hash": "f42adee",
       "author": "Alin Tandea",
-      "date": "2026-11-08T16:55:48+02:00"
-    },
-    {
-      "type": "refactor",
-      "scope": null,
-      "message": "adapt icon assets for svelte",
-      "hash": "1191c92",
-      "author": "Alin Tandea",
-      "date": "2026-11-08T16:41:55+02:00"
-    },
-    {
-      "type": "feat",
-      "scope": null,
-      "message": "color setting for clock, rework color picker",
-      "hash": "b12e1b2",
-      "author": "Alin Tandea",
-      "date": "2026-10-31T14:26:11+02:00"
+      "date": "2026-11-18T20:06:13+02:00"
     },
     {
       "type": "ci",
       "scope": null,
-      "message": "add cargo lock to release flow",
-      "hash": "499e304",
+      "message": "use amend to merge update dependency commits",
+      "hash": "1fbebc1",
       "author": "Alin Tandea",
-      "date": "2026-10-24T14:53:09+03:00"
+      "date": "2026-11-18T19:41:51+02:00"
     }
   ]
 }
