@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, OnModuleDestroy } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { BehaviorSubject, interval, map, Observable } from 'rxjs';
 import { FileStorageService } from 'src/files/file.service';
@@ -7,17 +7,30 @@ import { Timer } from './timer';
 import { TimerEvent } from './timer-event';
 import { TimerInstance } from './timer-instance';
 import type { TimerMode } from './timer-instance';
+import type { TimerSession, TimerSessionRun } from './timer-session';
 
 @Injectable()
-export class TimerService {
+export class TimerService implements OnModuleDestroy {
   constructor(
     private readonly fileStorageService: FileStorageService,
     private readonly settingsService: SettingsService,
-  ) {}
+  ) {
+    this.persistSessionTimeline();
+  }
 
   private activeTimerInstance: TimerInstance | null = null;
   private activeSubscription: any;
   private readonly ephemeralTimers = new Map<string, Timer>();
+  private readonly sessionId = randomUUID();
+  private sessionAnchorAt = this.roundToNearestHalfMinute(Date.now());
+  private readonly sessionRuns: TimerSessionRun[] = [];
+  private currentSessionRun: TimerSessionRun | null = null;
+  private readonly sessionSubject = new BehaviorSubject<TimerSession>({
+    sessionId: this.sessionId,
+    anchorAt: new Date(this.sessionAnchorAt).toISOString(),
+    runs: [],
+  });
+  private sessionPersistence = Promise.resolve();
   private readonly activeTimerSubject = new BehaviorSubject<any>({
     status: 'idle',
     remainingSeconds: 0,
@@ -28,10 +41,15 @@ export class TimerService {
 
   startTimer(timer: Timer) {
     console.log('Starting timer:', timer.id, '(', timer.name, ')');
+    const duration = this.convertToSeconds(timer.duration, timer.unit);
+    if (!Number.isFinite(duration) || duration <= 0) {
+      throw new BadRequestException('Timer duration must be a positive finite number');
+    }
+    const startedAt = Date.now();
+    this.finishCurrentRun(startedAt);
     if (this.activeSubscription) {
       this.activeSubscription.unsubscribe();
     }
-    const duration = this.convertToSeconds(timer.duration, timer.unit);
     this.activeTimerInstance = {
       id: timer.id,
       name: timer.name,
@@ -43,6 +61,17 @@ export class TimerService {
       progressPercent: 0,
       status: 'running',
     };
+    this.currentSessionRun = {
+      id: randomUUID(),
+      timerId: timer.id,
+      name: timer.name,
+      durationSeconds: duration,
+      startedAt: new Date(startedAt).toISOString(),
+      intervals: [],
+    };
+    this.sessionRuns.push(this.currentSessionRun);
+    this.startSessionInterval(this.currentSessionRun, startedAt, 0);
+    this.emitSessionUpdated();
 
     // Emit initial state immediately
     const initialEvent: TimerEvent = {
@@ -68,6 +97,7 @@ export class TimerService {
 
   stopActiveTimer() {
     if (this.activeTimerInstance) {
+      this.finishCurrentRun(Date.now());
       this.activeTimerInstance.status = 'stopped';
       if (this.activeSubscription) {
         this.activeSubscription.unsubscribe();
@@ -88,6 +118,7 @@ export class TimerService {
 
   pauseActiveTimer() {
     if (this.activeTimerInstance?.status === 'running') {
+      this.closeSessionInterval(Date.now());
       this.activeTimerInstance.status = 'paused';
       if (this.activeSubscription) {
         this.activeSubscription.unsubscribe();
@@ -103,17 +134,108 @@ export class TimerService {
         progressPercent: this.activeTimerInstance.progressPercent,
         mode: this.activeTimerInstance.mode,
       });
+      this.emitSessionUpdated();
     }
   }
 
   resumeActiveTimer() {
     if (this.activeTimerInstance?.status === 'paused') {
+      const resumedAt = Date.now();
+      if (this.currentSessionRun) {
+        this.startSessionInterval(
+          this.currentSessionRun,
+          resumedAt,
+          this.activeTimerInstance.elapsedSeconds,
+        );
+      }
       this.activeTimerInstance.status = 'running';
       this.activeSubscription = this.ticker$.subscribe({
         next: (event) => this.activeTimerSubject.next(event),
         error: (err) => this.activeTimerSubject.error(err),
       });
+      this.emitSessionUpdated();
     }
+  }
+
+  getSessionTimeline(): TimerSession {
+    return {
+      sessionId: this.sessionId,
+      anchorAt: new Date(this.sessionAnchorAt).toISOString(),
+      runs: this.sessionRuns.map((run) => ({
+        ...run,
+        intervals: run.intervals.map((interval) => ({ ...interval })),
+      })),
+    };
+  }
+
+  subscribeToSessionStream(): Observable<TimerSession> {
+    return this.sessionSubject.asObservable();
+  }
+
+  async onModuleDestroy(): Promise<void> {
+    if (this.activeTimerInstance) {
+      this.stopActiveTimer();
+    }
+    await this.sessionPersistence;
+  }
+
+  private persistSessionTimeline(): void {
+    const snapshot = this.getSessionTimeline();
+    const storage = this.fileStorageService as FileStorageService & {
+      writeSessionData?: (data: unknown) => Promise<void>;
+      saveSessionData?: (data: unknown) => Promise<void>;
+    };
+    const writer = storage.writeSessionData ?? storage.saveSessionData;
+    if (!writer) return;
+
+    this.sessionPersistence = this.sessionPersistence
+      .catch(() => undefined)
+      .then(() => writer.call(storage, snapshot))
+      .catch((error) => {
+        console.error('Failed to persist session timeline:', error);
+      });
+  }
+
+  async waitForSessionPersistence(): Promise<void> {
+    await this.sessionPersistence;
+  }
+
+  private roundToNearestHalfMinute(timestamp: number): number {
+    const earlierBoundary = Math.floor(timestamp / 30_000) * 30_000;
+    return timestamp - earlierBoundary <= 15_000
+      ? earlierBoundary
+      : earlierBoundary + 30_000;
+  }
+
+  private startSessionInterval(
+    run: TimerSessionRun,
+    timestamp: number,
+    elapsedSecondsAtStart: number,
+  ) {
+    run.intervals.push({
+      startedAt: new Date(timestamp).toISOString(),
+      elapsedSecondsAtStart,
+    });
+  }
+
+  private closeSessionInterval(timestamp: number) {
+    const interval = this.currentSessionRun?.intervals.at(-1);
+    if (interval && !interval.endedAt) {
+      interval.endedAt = new Date(timestamp).toISOString();
+    }
+  }
+
+  private finishCurrentRun(timestamp: number) {
+    if (!this.currentSessionRun) return;
+    this.closeSessionInterval(timestamp);
+    this.currentSessionRun.endedAt = new Date(timestamp).toISOString();
+    this.currentSessionRun = null;
+    this.emitSessionUpdated();
+  }
+
+  private emitSessionUpdated() {
+    this.sessionSubject.next(this.getSessionTimeline());
+    this.persistSessionTimeline();
   }
 
   setTimerMode(mode: TimerMode) {

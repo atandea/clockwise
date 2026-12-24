@@ -13,6 +13,7 @@ export interface DashboardSettings {
   show_secondary_clock?: boolean;
   show_clock_seconds?: boolean;
   show_clock_date?: boolean;
+  show_session_timeline?: boolean;
   clock_date_format?: string;
   selected_preset_id?: string;
   custom_presets?: any[];

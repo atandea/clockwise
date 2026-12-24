@@ -86,4 +86,20 @@ describe('SettingsComponent', () => {
         );
     });
   });
+
+  it('should toggle session view', async () => {
+    render(SettingsComponent);
+    const toggle = screen.getByLabelText('Toggle Session View');
+    await fireEvent.click(toggle);
+
+    await vi.waitFor(() => {
+        expect(fetchWithPin).toHaveBeenCalledWith(
+            expect.stringContaining('/settings'),
+            expect.objectContaining({
+                method: 'POST',
+                body: expect.stringContaining('"show_session_timeline":false')
+            })
+        );
+    });
+  });
 });

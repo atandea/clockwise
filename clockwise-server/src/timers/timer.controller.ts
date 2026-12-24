@@ -15,6 +15,7 @@ import { SecurityGuard } from '../security.guard';
 import { AppThrottlerGuard } from '../throttler.guard';
 import { Timer } from './timer';
 import { TimerEvent } from './timer-event';
+import type { TimerSession } from './timer-session';
 import { TimerService } from './timer.service';
 
 @Controller('/timers')
@@ -25,6 +26,21 @@ export class TimerController {
   @Get()
   getTimers(): Timer[] {
     return this.timerService.getTimers();
+  }
+
+  @Get('session')
+  getSessionTimeline(): TimerSession {
+    return this.timerService.getSessionTimeline();
+  }
+
+  @Sse('session/subscribe')
+  subscribeToSessionStream(): Observable<MessageEvent> {
+    return this.timerService.subscribeToSessionStream().pipe(
+      map((session: TimerSession) => ({
+        data: session,
+        type: 'session-update',
+      })),
+    );
   }
 
   @Post()

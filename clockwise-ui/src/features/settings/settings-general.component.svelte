@@ -77,6 +77,26 @@
             </div>
         </div>
 
+        <div class="rounded border border-gray-700/60 bg-gray-800/80 shadow-lg overflow-hidden">
+            <div class="p-3 border-b border-gray-700/50 bg-gray-900/30">
+                <h3 class="text-xs font-bold uppercase tracking-widest text-gray-400">Session</h3>
+            </div>
+            <div class="divide-y divide-gray-700/30">
+                <div
+                    class="flex items-center justify-between py-3 px-4 transition-colors hover:bg-white/[0.02]"
+                >
+                    <span class="text-sm font-bold text-gray-300"
+                        >Show Session View</span
+                    >
+                    <ToggleSwitch
+                        checked={settings.showSessionTimeline}
+                        onToggle={() => settings.toggleSessionTimeline()}
+                        label="Toggle Session View"
+                    />
+                </div>
+            </div>
+        </div>
+
         <!-- Network & Security section -->
         <div class="rounded border border-gray-700/60 bg-gray-800/80 shadow-lg overflow-hidden">
             <div class="p-3 border-b border-gray-700/50 bg-gray-900/30">

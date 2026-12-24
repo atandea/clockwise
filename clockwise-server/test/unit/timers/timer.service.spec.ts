@@ -12,6 +12,8 @@ describe('TimerService', () => {
   const mockFileStorageService = {
     readData: vi.fn().mockReturnValue([]),
     writeData: vi.fn(),
+    readSessionData: vi.fn().mockReturnValue(null),
+    writeSessionData: vi.fn().mockResolvedValue(undefined),
   };
   const mockSettingsService = {
     getSettings: vi.fn().mockReturnValue({}),
@@ -246,6 +248,132 @@ describe('TimerService', () => {
     });
   });
 
+  describe('session timeline', () => {
+    it('anchors the session when the service initializes', () => {
+      vi.setSystemTime(new Date('2025-01-01T10:00:14.000Z'));
+      const initializedService = new TimerService(
+        fileStorageService,
+        mockSettingsService as unknown as SettingsService,
+      );
+
+      expect(initializedService.getSessionTimeline()).toMatchObject({
+        sessionId: expect.any(String),
+        anchorAt: '2025-01-01T10:00:00.000Z',
+        runs: [],
+      });
+
+      let streamedSession: ReturnType<TimerService['getSessionTimeline']> | undefined;
+      initializedService.subscribeToSessionStream().subscribe((session) => {
+        streamedSession = session;
+      });
+      expect(streamedSession?.anchorAt).toBe('2025-01-01T10:00:00.000Z');
+
+      vi.setSystemTime(new Date('2025-01-01T10:02:14.000Z'));
+      initializedService.startTimer({
+        id: 'later',
+        name: 'Later timer',
+        duration: 10,
+        unit: 'seconds',
+      } as Timer);
+
+      expect(initializedService.getSessionTimeline().anchorAt).toBe(
+        '2025-01-01T10:00:00.000Z',
+      );
+    });
+
+    it('rejects invalid durations without replacing the current run', () => {
+      service.startTimer({
+        id: 'valid',
+        name: 'Valid timer',
+        duration: 10,
+        unit: 'seconds',
+      } as Timer);
+
+      for (const duration of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+        expect(() =>
+          service.startTimer({
+            id: `invalid-${duration}`,
+            name: 'Invalid timer',
+            duration,
+            unit: 'seconds',
+          } as Timer),
+        ).toThrow('Timer duration must be a positive finite number');
+      }
+
+      expect(service.getSessionTimeline().runs).toHaveLength(1);
+      expect(service.getSessionTimeline().runs[0].endedAt).toBeUndefined();
+    });
+
+    it('records running intervals, pause gaps, overtime, replacement, and an aligned anchor', () => {
+      vi.setSystemTime(new Date('2025-01-01T10:00:14.000Z'));
+      service = new TimerService(
+        fileStorageService,
+        mockSettingsService as unknown as SettingsService,
+      );
+      service.startTimer({
+        id: 'first',
+        name: 'First timer',
+        duration: 10,
+        unit: 'seconds',
+      } as Timer);
+
+      vi.advanceTimersByTime(3000);
+      service.pauseActiveTimer();
+      const pausedTimeline = service.getSessionTimeline();
+      expect(pausedTimeline.anchorAt).toBe('2025-01-01T10:00:00.000Z');
+      expect(pausedTimeline.runs[0].intervals[0]).toMatchObject({
+        startedAt: '2025-01-01T10:00:14.000Z',
+        endedAt: '2025-01-01T10:00:17.000Z',
+        elapsedSecondsAtStart: 0,
+      });
+
+      vi.advanceTimersByTime(5000);
+      service.resumeActiveTimer();
+      vi.advanceTimersByTime(1000);
+      service.startTimer({
+        id: 'second',
+        name: 'Second timer',
+        duration: 10,
+        unit: 'seconds',
+      } as Timer);
+
+      const timeline = service.getSessionTimeline();
+      expect(timeline.runs).toHaveLength(2);
+      expect(timeline.runs[0].endedAt).toBe('2025-01-01T10:00:23.000Z');
+      expect(timeline.runs[0].intervals[1]).toMatchObject({
+        startedAt: '2025-01-01T10:00:22.000Z',
+        endedAt: '2025-01-01T10:00:23.000Z',
+        elapsedSecondsAtStart: 3,
+      });
+      expect(timeline.runs[1]).toMatchObject({
+        timerId: 'second',
+        startedAt: '2025-01-01T10:00:23.000Z',
+        intervals: [{ startedAt: '2025-01-01T10:00:23.000Z' }],
+      });
+    });
+
+    it('rounds exact half-minute ties to the earlier boundary', () => {
+      for (const [timestamp, expected] of [
+        ['2025-01-01T10:00:15.000Z', '2025-01-01T10:00:00.000Z'],
+        ['2025-01-01T10:00:45.000Z', '2025-01-01T10:00:30.000Z'],
+      ]) {
+        vi.setSystemTime(new Date(timestamp));
+        const tieService = new TimerService(
+          fileStorageService,
+          mockSettingsService as unknown as SettingsService,
+        );
+        tieService.startTimer({
+          id: `tie-${timestamp}`,
+          name: 'Tie timer',
+          duration: 1,
+          unit: 'seconds',
+        } as Timer);
+
+        expect(tieService.getSessionTimeline().anchorAt).toBe(expected);
+      }
+    });
+  });
+
   describe('deleteTimer', () => {
     it('should delete an ephemeral timer', () => {
       const timer = service.createTimer(
@@ -336,6 +464,86 @@ describe('TimerService', () => {
       service.stopActiveTimer();
       vi.advanceTimersByTime(1000);
       expect(lastEvent.status).toBe('stopped');
+    });
+  });
+
+  describe('session persistence', () => {
+    it('persists sessions asynchronously when timers start and stop', async () => {
+      service.startTimer({
+        id: 'persist-start',
+        name: 'Persist start',
+        duration: 10,
+        unit: 'seconds',
+      } as Timer);
+
+      await service.waitForSessionPersistence();
+      expect(mockFileStorageService.writeSessionData).toHaveBeenCalledWith(
+        expect.objectContaining({
+          runs: expect.arrayContaining([
+            expect.objectContaining({ timerId: 'persist-start' }),
+          ]),
+        }),
+      );
+
+      service.stopActiveTimer();
+      await service.waitForSessionPersistence();
+
+      const lastWrite = mockFileStorageService.writeSessionData.mock.calls.at(-1)?.[0];
+      expect(lastWrite.runs[0].endedAt).toBeDefined();
+    });
+
+    it('starts a fresh session instead of restoring the previous launch timeline', async () => {
+      vi.setSystemTime(new Date('2025-01-02T10:00:00.000Z'));
+      mockFileStorageService.readSessionData.mockReturnValueOnce({
+        anchorAt: '2025-01-01T10:00:00.000Z',
+        runs: [{
+          id: 'restored-run',
+          timerId: 'restored',
+          name: 'Restored timer',
+          durationSeconds: 60,
+          startedAt: '2025-01-01T10:00:10.000Z',
+          intervals: [{
+            startedAt: '2025-01-01T10:00:10.000Z',
+            elapsedSecondsAtStart: 0,
+          }],
+        }],
+      });
+
+      const restoredService = new TimerService(
+        fileStorageService,
+        mockSettingsService as unknown as SettingsService,
+      );
+
+      expect(restoredService.getSessionTimeline()).toMatchObject({
+        sessionId: expect.any(String),
+        anchorAt: '2025-01-02T10:00:00.000Z',
+        runs: [],
+      });
+      await restoredService.waitForSessionPersistence();
+      expect(mockFileStorageService.writeSessionData).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sessionId: restoredService.getSessionTimeline().sessionId,
+          anchorAt: '2025-01-02T10:00:00.000Z',
+          runs: [],
+        }),
+      );
+      restoredService.startTimer({
+        id: 'after-restore',
+        name: 'After restore',
+        duration: 30,
+        unit: 'seconds',
+      } as Timer);
+      expect(restoredService.getSessionTimeline().runs).toHaveLength(1);
+      expect(restoredService.getSessionTimeline().runs[0].timerId).toBe('after-restore');
+      await restoredService.onModuleDestroy();
+      expect(mockFileStorageService.writeSessionData).toHaveBeenCalledWith(
+        expect.objectContaining({
+          anchorAt: '2025-01-02T10:00:00.000Z',
+          runs: expect.arrayContaining([
+            expect.objectContaining({ timerId: 'after-restore' }),
+          ]),
+        }),
+      );
     });
   });
 });

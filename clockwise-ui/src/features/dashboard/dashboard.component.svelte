@@ -2,6 +2,7 @@
   import Control from "#features/dashboard/control.component.svelte";
   import Viewer from "#features/viewer/viewer.component.svelte";
   import ActiveTimer from "#features/dashboard/active-timer.component.svelte";
+  import SessionTimeline from "#features/dashboard/session-timeline.component.svelte";
   import DisplaySelector from "#features/dashboard/display-selector.component.svelte";
   import UpdateModal from "#shared/ui/update-modal.component.svelte";
   import { onMount } from "svelte";
@@ -150,6 +151,10 @@
                 isLoading={status !== "running"}
               />
             </div>
+
+            {#if settings.showSessionTimeline}
+              <SessionTimeline {apiBase} />
+            {/if}
           </div>
         </div>
 

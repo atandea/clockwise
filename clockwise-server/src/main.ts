@@ -12,6 +12,7 @@ async function bootstrap() {
     AppModule,
     new ExpressAdapter(),
   );
+  app.enableShutdownHooks();
   app.setGlobalPrefix('api/v1');
   app.use(compression());
 

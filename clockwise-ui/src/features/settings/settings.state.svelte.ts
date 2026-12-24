@@ -48,6 +48,9 @@ export class SettingsState {
     networkAccessEnabled = $state(
         get(appSettings)?.network_access_enabled !== false,
     );
+    showSessionTimeline = $state(
+        get(appSettings)?.show_session_timeline !== false,
+    );
     isTauri = $state(false);
     monitors: any[] = $state([]);
     preferredMonitor = $state(get(appSettings)?.preferred_monitor || "");
@@ -92,6 +95,7 @@ export class SettingsState {
     loadFromBackend(data: any) {
         this.autoLaunch = !!data.launch_fullscreen_on_startup;
         this.networkAccessEnabled = data.network_access_enabled !== false;
+        this.showSessionTimeline = data.show_session_timeline !== false;
         this.preferredMonitor = data.preferred_monitor || "";
         this.selectedMonitorCandidate = this.preferredMonitor;
         this.preferredMainMonitor = data.preferred_main_monitor || "";
@@ -268,6 +272,16 @@ export class SettingsState {
             "network_access_enabled",
             newValue,
             `Network access ${newValue ? "enabled" : "disabled"}`,
+        );
+    }
+
+    async toggleSessionTimeline() {
+        const newValue = !this.showSessionTimeline;
+        this.showSessionTimeline = newValue;
+        await this.updateBackendSetting(
+            "show_session_timeline",
+            newValue,
+            `Session view ${newValue ? "enabled" : "disabled"}`,
         );
     }
 

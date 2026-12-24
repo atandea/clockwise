@@ -11,12 +11,14 @@ describe('TimerController', () => {
 
   const mockTimerService = {
     getTimers: vi.fn().mockReturnValue([]),
+    getSessionTimeline: vi.fn().mockReturnValue({ sessionId: 'session-1', anchorAt: null, runs: [] }),
     createTimer: vi.fn(),
     stopActiveTimer: vi.fn(),
     getTimerById: vi.fn(),
     startTimer: vi.fn(),
     deleteTimer: vi.fn(),
     subscribeToStream: vi.fn(),
+    subscribeToSessionStream: vi.fn(),
     pauseActiveTimer: vi.fn(),
     resumeActiveTimer: vi.fn(),
   };
@@ -53,6 +55,16 @@ describe('TimerController', () => {
     it('should call timerService.getTimers', () => {
       controller.getTimers();
       expect(service.getTimers).toHaveBeenCalled();
+    });
+  });
+
+  describe('getSessionTimeline', () => {
+    it('returns the session snapshot from the service', () => {
+      const session = { sessionId: 'session-1', anchorAt: null, runs: [] };
+      mockTimerService.getSessionTimeline.mockReturnValue(session);
+
+      expect(controller.getSessionTimeline()).toBe(session);
+      expect(service.getSessionTimeline).toHaveBeenCalled();
     });
   });
 
@@ -121,6 +133,18 @@ describe('TimerController', () => {
       });
       controller.subscribeToStream();
       expect(service.subscribeToStream).toHaveBeenCalled();
+    });
+  });
+
+  describe('subscribeToSessionStream', () => {
+    it('subscribes to session updates', () => {
+      mockTimerService.subscribeToSessionStream.mockReturnValue({
+        pipe: vi.fn().mockReturnValue({}),
+      });
+
+      controller.subscribeToSessionStream();
+
+      expect(service.subscribeToSessionStream).toHaveBeenCalled();
     });
   });
 });

@@ -37,3 +37,7 @@ codegen-units = 1 # Better optimizations
 lto = true # Link Time Optimization
 opt-level = "s" # Optimize for size
 strip = true # Strip symbols from binary
+
+[profile.dev]
+debug = 1
+incremental = false

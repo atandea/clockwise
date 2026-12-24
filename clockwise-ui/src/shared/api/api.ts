@@ -10,6 +10,28 @@ export const appSettings = writable<any>(null);
 
 export type TimerMode = "countdown" | "countup";
 
+export interface TimerSessionIntervalData {
+  startedAt: string;
+  endedAt?: string;
+  elapsedSecondsAtStart: number;
+}
+
+export interface TimerSessionRunData {
+  id: string;
+  timerId: string;
+  name: string;
+  durationSeconds: number;
+  startedAt: string;
+  endedAt?: string;
+  intervals: TimerSessionIntervalData[];
+}
+
+export interface TimerSessionData {
+  sessionId?: string;
+  anchorAt: string | null;
+  runs: TimerSessionRunData[];
+}
+
 export interface TimerEventData {
   status: "running" | "paused" | "stopped" | "overtime" | "idle" | "error" | "connecting";
   remainingSeconds: number;
