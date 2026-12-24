@@ -191,12 +191,12 @@
 			<ul class="divide-y divide-gray-700/50">
 				{#each $timers as timer (timer.id)}
 					<li class="flex items-center justify-between px-2.5 sm:px-4 py-2 sm:py-3 hover:bg-white/[0.02] transition-colors">
-						<div class="h-2 w-2 rounded-full shadow-[0_0_8px_rgba(var(--dot-color),0.5)] shrink-0" style="--dot-color: {timer.id === $activeTimerId ? '34, 197, 94' : '107, 114, 128'}" class:bg-green-500={timer.id === $activeTimerId} class:bg-gray-500={timer.id !== $activeTimerId} aria-hidden="true"></div>
+						<div class={["h-2 w-2 rounded-full shadow-[0_0_8px_rgba(var(--dot-color),0.5)] shrink-0", timer.id === $activeTimerId ? "bg-green-500" : "bg-gray-500"]} style="--dot-color: {timer.id === $activeTimerId ? '34, 197, 94' : '107, 114, 128'}" aria-hidden="true"></div>
 						<div class="flex-1 px-2.5 sm:px-4 min-w-0">
 							<div class="text-sm sm:text-lg font-semibold text-gray-200 truncate">{timer.name}</div>
 						</div>
 						<div class="flex items-center bg-gray-900/60 rounded-lg p-0.5 sm:p-1 border border-gray-700/50 shadow-sm gap-0.5 sm:gap-1 shrink-0">
-							<button class="p-1 sm:p-1.5 rounded hover:bg-white/10 transition-colors" class:text-red-500={timer.id === $activeTimerId} class:text-green-500={timer.id !== $activeTimerId} disabled={$globalPending || ($actionPending[timer.id] ?? false)} onclick={() => timer.id === $activeTimerId ? stopActiveTimer() : startTimer(timer.id)} title={timer.id === $activeTimerId ? "Stop" : "Start"}>
+							<button class={["p-1 sm:p-1.5 rounded hover:bg-white/10 transition-colors", timer.id === $activeTimerId ? "text-red-500" : "text-green-500"]} disabled={$globalPending || ($actionPending[timer.id] ?? false)} onclick={() => timer.id === $activeTimerId ? stopActiveTimer() : startTimer(timer.id)} title={timer.id === $activeTimerId ? "Stop" : "Start"}>
 								{#if timer.id === $activeTimerId}
 									<StopIcon class="w-4 h-4 sm:w-5 sm:h-5" />
 								{:else}

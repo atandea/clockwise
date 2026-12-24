@@ -189,8 +189,10 @@
                             placeholder="0"
                             aria-label={`PIN digit ${index + 1}`}
                             aria-invalid={Boolean(error)}
-                            class:border-red-500={Boolean(error)}
-                            class="h-16 w-full rounded-lg border border-gray-700 bg-gray-800/50 text-center text-4xl font-black font-mono text-white outline-none ring-blue-500/50 transition-all placeholder:text-slate-600 focus:border-blue-500 focus:ring-4 caret-transparent"
+                            class={[
+                                "h-16 w-full rounded-lg border border-gray-700 bg-gray-800/50 text-center text-4xl font-black font-mono text-white outline-none ring-blue-500/50 transition-all placeholder:text-slate-600 focus:border-blue-500 focus:ring-4 caret-transparent",
+                                { "border-red-500": Boolean(error) },
+                            ]}
                             disabled={loading || remainingSeconds > 0}
                         />
                     {/each}

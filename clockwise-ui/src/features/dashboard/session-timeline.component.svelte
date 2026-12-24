@@ -28,6 +28,15 @@
   let resizeVersion = $state(0);
 
   const segments = $derived(buildSessionSegments(session, now));
+  const renderedSegments = $derived(
+    segments.map((segment, index) => ({
+      segment,
+      index,
+      durationMinutes: Math.floor(segmentDuration(segment) / 60),
+      joinsPrevious: continuesAsOvertime(segments[index - 1], segment),
+      joinsNext: continuesAsOvertime(segment, segments[index + 1]),
+    })),
+  );
   const sessionStart = $derived(getSessionStart(session));
   const scale = $derived(
     sessionStart === null ? 30 * 60 * 1000 : getSessionScale(sessionStart, now),
@@ -299,10 +308,7 @@
       class="relative h-[22px] w-full min-w-0 overflow-hidden rounded-md bg-gray-700/45"
       aria-label="Session segments"
     >
-      {#each segments as segment, index (`${segment.start}-${segment.type}-${index}`)}
-        {@const durationMinutes = Math.floor(segmentDuration(segment) / 60)}
-        {@const joinsPrevious = continuesAsOvertime(segments[index - 1], segment)}
-        {@const joinsNext = continuesAsOvertime(segment, segments[index + 1])}
+      {#each renderedSegments as { segment, index, durationMinutes, joinsPrevious, joinsNext } (`${segment.start}-${segment.type}-${index}`)}
         <button
           type="button"
           class={`session-segment absolute inset-y-0 z-10 flex min-w-[4px] items-center justify-center overflow-hidden border-0 p-0 text-[11px] font-semibold leading-none ${segmentClass(segment)} ${joinsPrevious ? "rounded-l-none" : "rounded-l-md"} ${joinsNext ? "rounded-r-none" : "rounded-r-md"} ${segment.type === "idle" ? "idle-segment" : ""} ${isScaling ? "is-scaling" : ""} focus-visible:z-20 focus-visible:outline focus-visible:outline-1 focus-visible:outline-white`}

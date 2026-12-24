@@ -89,9 +89,12 @@
 	class="absolute inset-0 flex flex-col items-center justify-center text-white transition-colors duration-500 bg-[#020617] [container-type:size] px-4"
 >
 	<div
-		class="font-mono transition-colors duration-300 leading-none"
-		class:text-[clamp(1rem,34cqw,42rem)]={Math.floor(time / 3600) === 0}
-		class:text-[clamp(1rem,21cqw,40rem)]={Math.floor(time / 3600) > 0}
+		class={[
+			"font-mono transition-colors duration-300 leading-none",
+			Math.floor(time / 3600) === 0
+				? "text-[clamp(1rem,34cqw,42rem)]"
+				: "text-[clamp(1rem,21cqw,40rem)]",
+		]}
 		style="color: {currentColor}"
 	>
 		{formatTime(time)}

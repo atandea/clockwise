@@ -103,13 +103,12 @@
                         What's Changed
                     </h3>
                     {#each [...groupedChangelog.entries()] as [type, entries]}
-                        {@const label = TYPE_LABELS[type] || TYPE_LABELS.other}
                         <div class="mb-4">
                             <p
                                 class="text-sm font-bold text-gray-300 mb-2 flex items-center gap-2"
                             >
-                                <span>{label.emoji}</span>
-                                {label.heading}
+                                <span>{(TYPE_LABELS[type] || TYPE_LABELS.other).emoji}</span>
+                                {(TYPE_LABELS[type] || TYPE_LABELS.other).heading}
                                 <span
                                     class="text-[10px] font-bold text-gray-600 bg-gray-800 rounded-full px-2 py-0.5"
                                     >{entries.length}</span

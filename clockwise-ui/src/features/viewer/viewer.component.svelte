@@ -144,9 +144,10 @@
 </script>
 
 <div
-	class="relative h-full w-full px-6"
-	class:cursor-none={!userActive}
-	class:has-hours={hasHours}
+	class={[
+		"relative h-full w-full px-6",
+		{ "cursor-none": !userActive, "has-hours": hasHours },
+	]}
 	bind:this={rootEl}
 	onmousemove={handleMouseMove}
 	role="presentation"
@@ -154,9 +155,10 @@
 >
 	{#if onClose}
 		<div
-			class="z-50 fixed top-2 left-2 transition-opacity duration-500"
-			class:opacity-0={!userActive}
-			class:pointer-events-none={!userActive}
+			class={[
+				"z-50 fixed top-2 left-2 transition-opacity duration-500",
+				{ "opacity-0 pointer-events-none": !userActive },
+			]}
 		>
 			<button
 				class="rounded bg-white/10 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-white/20 active:bg-white/30 backdrop-blur-sm"
@@ -167,11 +169,11 @@
 		</div>
 	{:else if allowFullscreen}
 		<div
-			class="z-50 top-2 left-2 transition-opacity duration-500"
-			class:absolute={!isFullscreen}
-			class:fixed={isFullscreen}
-			class:opacity-0={!userActive}
-			class:pointer-events-none={!userActive}
+			class={[
+				"z-50 top-2 left-2 transition-opacity duration-500",
+				isFullscreen ? "fixed" : "absolute",
+				{ "opacity-0 pointer-events-none": !userActive },
+			]}
 		>
 			<button
 				class="rounded bg-transparent/0 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-white/10 active:bg-white/20"

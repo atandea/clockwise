@@ -196,12 +196,12 @@
  
         <!-- Launch / Close fullscreen button -->
         <button
-            class="flex items-center gap-2 h-8 rounded px-3 text-sm font-medium transition-colors whitespace-nowrap"
-            class:bg-green-600={!isWindowOpen}
-            class:hover:bg-green-500={!isWindowOpen}
-            class:text-white={!isWindowOpen}
-            class:bg-red-600={isWindowOpen}
-            class:hover:bg-red-500={isWindowOpen}
+            class={[
+                "flex items-center gap-2 h-8 rounded px-3 text-sm font-medium transition-colors whitespace-nowrap",
+                isWindowOpen
+                    ? "bg-red-600 hover:bg-red-500"
+                    : "bg-green-600 hover:bg-green-500 text-white",
+            ]}
             onclick={toggleFullscreenWindow}
             disabled={monitors.length === 0}
         >

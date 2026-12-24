@@ -1,8 +1,13 @@
 <script lang="ts">
-	export let progress: number = 0;
-	export let baseColor: string = "#ffffff";
+	let {
+		progress = 0,
+		baseColor = "#ffffff",
+	}: {
+		progress?: number;
+		baseColor?: string;
+	} = $props();
 
-	$: clampedProgress = Math.min(Math.max(progress, 0), 100);
+	const clampedProgress = $derived(Math.min(Math.max(progress, 0), 100));
 </script>
 
 <div 

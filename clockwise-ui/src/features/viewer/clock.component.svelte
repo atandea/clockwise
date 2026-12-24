@@ -67,9 +67,12 @@
 	class="absolute inset-0 flex flex-col items-center justify-center bg-[#020617] [container-type:size] px-4"
 >
 	<div
-		class="font-mono transition-colors duration-300 leading-none"
-		class:text-[clamp(1rem,34cqw,42rem)]={!showSeconds}
-		class:text-[clamp(1rem,21cqw,40rem)]={showSeconds}
+		class={[
+			"font-mono transition-colors duration-300 leading-none",
+			showSeconds
+				? "text-[clamp(1rem,21cqw,40rem)]"
+				: "text-[clamp(1rem,34cqw,42rem)]",
+		]}
 		style="color: {clockColor}"
 	>
 		{formatTime(now)}
