@@ -1,48 +1,16 @@
 {
   "version": "1.2.0",
-  "date": "2026-12-24",
-  "from": "app-v1.1.8",
+  "date": "2026-12-28",
+  "from": "app-v1.2.0",
   "to": "HEAD",
   "entries": [
     {
       "type": "chore",
       "scope": null,
       "message": "dependencies update",
-      "hash": "8ee6ad2, 925a6f1, e5c15f4",
+      "hash": "0978caf",
       "author": "Alin Tandea",
-      "date": "2026-12-24T15:16:37+02:00"
-    },
-    {
-      "type": "chore",
-      "scope": null,
-      "message": "cleanup dependencies, fix deprecation warnings",
-      "hash": "e899575",
-      "author": "Alin Tandea",
-      "date": "2026-12-24T14:58:59+02:00"
-    },
-    {
-      "type": "feat",
-      "scope": null,
-      "message": "view timers run during a session",
-      "hash": "722cf6f",
-      "author": "Alin Tandea",
-      "date": "2026-12-24T14:44:40+02:00"
-    },
-    {
-      "type": "chore",
-      "scope": null,
-      "message": "cleanup dependencies, fix tests",
-      "hash": "f42adee",
-      "author": "Alin Tandea",
-      "date": "2026-11-18T20:06:13+02:00"
-    },
-    {
-      "type": "ci",
-      "scope": null,
-      "message": "use amend to merge update dependency commits",
-      "hash": "1fbebc1",
-      "author": "Alin Tandea",
-      "date": "2026-11-18T19:41:51+02:00"
+      "date": "2026-12-28T20:38:48+02:00"
     }
   ]
 }
